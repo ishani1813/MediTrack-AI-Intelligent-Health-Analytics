@@ -10,15 +10,13 @@ Spring Boot 3 / Java 21 port of the FastAPI backend. Goal: the existing React fr
 | JWT auth (same HS256 token format as FastAPI), BCrypt, RBAC | done |
 | `/auth/register`, `/auth/login` | done |
 | `/patients/` CRUD, `/patients/{id}/records` | done |
-| `/predict/risk`, `/predict/history/{id}` | TODO (needs Python internal service, see below) |
-| `/triage/symptom` | TODO (same) |
+| `/predict/risk`, `/predict/history/{id}` | done (Spring calls Python `/internal/predict`, caches in Redis) |
+| `/triage/symptom` | done (Spring calls Python `/internal/triage`) |
 | `/analytics/dashboard`, `/analytics/cohort` | TODO (plain SQL aggregation, portable) |
-| Redis caching | TODO |
+| Redis caching (predictions) | done |
 | Testcontainers integration tests, CI job | TODO |
 
-**Not compiled or run yet.** It was written without access to Maven Central. First thing to do:
-`./mvnw verify` (or `mvn verify`) and fix whatever the compiler says. The two unit tests
-(`JwtServiceTest`, `PasswordCompatTest`) use a real python-jose token and a real passlib hash.
+Auth, patients and records are verified against the real database and FastAPI tokens. Predict/triage/Redis were added later and need their own check (see below).
 
 ## Run
 
@@ -45,6 +43,13 @@ A 200 means signing, claims and roles are compatible.
 - **snake_case JSON** via `spring.jackson.property-naming-strategy`.
 - **Errors are `{"detail": ...}`**, the shape the React app reads.
 - **Stateless JWT filter**, no DB hit per request, like FastAPI's `get_current_user`.
+
+## Calling the Python model service
+
+Python exposes `POST /internal/predict` and `POST /internal/triage` (no DB, no JWT, header `X-Internal-Key`).
+Set the same `INTERNAL_API_KEY` in `.env` (read by FastAPI) and in the shell that runs Spring.
+If Python is down Spring returns 503 `{"detail":"ML service unavailable"}`; Redis being down only disables caching.
+The Python call happens outside any DB transaction. `/predict/risk` also checks that `health_record_id` belongs to `patient_id`.
 
 ## Known issues inherited from the FastAPI version
 
