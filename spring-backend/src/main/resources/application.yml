@@ -1,0 +1,31 @@
+server:
+  port: 8080
+
+spring:
+  datasource:
+    # docker-compose maps MySQL to host port 3307
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3307/health_platform}
+    username: ${MYSQL_USER:health_user}
+    password: ${MYSQL_PASSWORD:health_pass}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none        # schema is owned by Flyway, never by Hibernate
+  flyway:
+    enabled: true
+    baseline-on-migrate: true   # existing DB (from mysql_init.sql) is treated as V1
+    baseline-version: 1
+  jackson:
+    property-naming-strategy: SNAKE_CASE   # frontend expects snake_case, like FastAPI
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}                  # required; must be >= 32 chars (256 bits) for HS256
+    expire-minutes: ${JWT_EXPIRE_MINUTES:1440}
+  cors-origins: ${CORS_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
