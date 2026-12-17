@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface PredictionRepository extends JpaRepository<Prediction, Integer> {
     List<Prediction> findByPatientIdOrderByCreatedAtDesc(Integer patientId, Pageable pageable);
+
+    List<Prediction> findTop100ByTopRiskFactorsIsNotNullOrderByCreatedAtDesc();
 }

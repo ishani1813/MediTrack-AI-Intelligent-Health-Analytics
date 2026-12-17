@@ -12,7 +12,7 @@ Spring Boot 3 / Java 21 port of the FastAPI backend. Goal: the existing React fr
 | `/patients/` CRUD, `/patients/{id}/records` | done |
 | `/predict/risk`, `/predict/history/{id}` | done (Spring calls Python `/internal/predict`, caches in Redis) |
 | `/triage/symptom` | done (Spring calls Python `/internal/triage`) |
-| `/analytics/dashboard`, `/analytics/cohort` | TODO (plain SQL aggregation, portable) |
+| `/analytics/dashboard`, `/analytics/cohort` | done (JPQL + one native query; dashboard cached 120 s in Redis) |
 | Redis caching (predictions) | done |
 | Testcontainers integration tests, CI job | TODO |
 
