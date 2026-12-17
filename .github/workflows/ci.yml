@@ -54,7 +54,7 @@ jobs:
         working-directory: backend
         run: |
           pip install -r requirements.txt
-          pip install ruff
+          pip install ruff==0.17.7
 
       - name: Lint (ruff)
         working-directory: backend
