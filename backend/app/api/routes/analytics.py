@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import func, select
@@ -23,7 +23,7 @@ async def get_dashboard(
     if cached:
         return DashboardResponse(**cached)
 
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     month_start = now.replace(day=1, hour=0, minute=0, second=0)
     today_start = now.replace(hour=0, minute=0, second=0)
 
