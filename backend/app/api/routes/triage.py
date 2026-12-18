@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.access import require_patient_access
 from app.core.security import get_current_user
 from app.db.database import get_db
 from app.models.models import TriageSession
@@ -16,6 +17,9 @@ async def symptom_triage(
     db: AsyncSession = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
+    if payload.patient_id is not None:
+        await require_patient_access(db, current_user, payload.patient_id)
+
     result = await rag_service.triage(
         symptoms=payload.symptoms,
         patient_age=payload.patient_age,

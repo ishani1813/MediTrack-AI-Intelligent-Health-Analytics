@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.access import require_patient_access
 from app.core.security import get_current_user, require_doctor_or_admin
 from app.db.database import get_db
 from app.models.models import HealthRecord, Patient
@@ -51,6 +52,7 @@ async def get_patient(
     db: AsyncSession = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
+    await require_patient_access(db, current_user, patient_id)
     result = await db.execute(select(Patient).where(Patient.id == patient_id))
     patient = result.scalar_one_or_none()
     if not patient:
@@ -107,6 +109,7 @@ async def list_health_records(
     db: AsyncSession = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
+    await require_patient_access(db, current_user, patient_id)
     result = await db.execute(
         select(HealthRecord)
         .where(HealthRecord.patient_id == patient_id)

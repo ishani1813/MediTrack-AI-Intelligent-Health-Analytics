@@ -21,6 +21,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.MySQLContainer;
@@ -53,6 +54,9 @@ class ApiIT {
     @Autowired
     TestRestTemplate rest;
 
+    @Autowired
+    JdbcTemplate jdbc;
+
     private static final ParameterizedTypeReference<Map<String, Object>> MAP = new ParameterizedTypeReference<>() {};
     private static final ParameterizedTypeReference<List<Map<String, Object>>> LIST = new ParameterizedTypeReference<>() {};
 
@@ -77,12 +81,22 @@ class ApiIT {
         return rest.exchange(path, HttpMethod.GET, new HttpEntity<>(headers(token)), LIST);
     }
 
-    private String register(String role) {
+    private Map<String, Object> registerUser(String role) {
         String email = role + "-" + UUID.randomUUID() + "@test.com";
         var res = post("/auth/register",
                 Map.of("email", email, "full_name", "Test User", "password", "Test@1234", "role", role), null);
         assertEquals(HttpStatus.CREATED, res.getStatusCode());
-        return (String) res.getBody().get("access_token");
+        return res.getBody();
+    }
+
+    /** Status code only: avoids parsing a JSON error object into a List type. */
+    private HttpStatus statusOf(String path, String token) {
+        return HttpStatus.valueOf(rest.exchange(path, HttpMethod.GET, new HttpEntity<>(headers(token)), String.class)
+                .getStatusCode().value());
+    }
+
+    private String register(String role) {
+        return (String) registerUser(role).get("access_token");
     }
 
     private int createPatient(String doctorToken) {
@@ -229,5 +243,51 @@ class ApiIT {
         assertNotNull(dashboard.getBody().get("risk_distribution"));
         assertEquals(HttpStatus.OK, getMap("/analytics/cohort", doctor).getStatusCode());
         assertEquals(HttpStatus.FORBIDDEN, getMap("/analytics/dashboard", register("patient")).getStatusCode());
+    }
+
+    // ---- per-patient authorization (no IDOR) ---------------------------------------------------------------
+
+    @Test
+    void patientUserCannotReadOtherPatientsDataOrRunPredictions() {
+        String doctor = register("doctor");
+        int patientId = createPatient(doctor);
+        post("/patients/" + patientId + "/records", Map.of("heart_rate", 80), doctor);
+        String stranger = register("patient");   // a patient-role user not linked to this patient row
+
+        assertEquals(HttpStatus.FORBIDDEN, getMap("/patients/" + patientId, stranger).getStatusCode());
+        assertEquals(HttpStatus.FORBIDDEN, statusOf("/patients/" + patientId + "/records", stranger));
+        assertEquals(HttpStatus.FORBIDDEN, statusOf("/predict/history/" + patientId, stranger));
+        var predict = post("/predict/risk", Map.of("patient_id", patientId, "age", 50), stranger);
+        assertEquals(HttpStatus.FORBIDDEN, predict.getStatusCode());
+        var triage = post("/triage/symptom", Map.of("patient_id", patientId, "symptoms", "headache for two days"), stranger);
+        assertEquals(HttpStatus.FORBIDDEN, triage.getStatusCode());
+        verifyNoInteractions(ml);   // forbidden requests must never reach the model service
+    }
+
+    @Test
+    void patientUserCanReadOnlyTheRecordLinkedToThem() {
+        String doctor = register("doctor");
+        int mine = createPatient(doctor);
+        int someoneElses = createPatient(doctor);
+        Map<String, Object> user = registerUser("patient");
+        String token = (String) user.get("access_token");
+        jdbc.update("update patients set user_id = ? where id = ?", user.get("user_id"), mine);
+
+        assertEquals(HttpStatus.OK, getMap("/patients/" + mine, token).getStatusCode());
+        assertEquals(HttpStatus.OK, getList("/patients/" + mine + "/records", token).getStatusCode());
+        assertEquals(HttpStatus.FORBIDDEN, getMap("/patients/" + someoneElses, token).getStatusCode());
+    }
+
+    @Test
+    void healthRecordMustBelongToThePatientBeingPredicted() {
+        String doctor = register("doctor");
+        int patientA = createPatient(doctor);
+        int patientB = createPatient(doctor);
+        var record = post("/patients/" + patientA + "/records", Map.of("heart_rate", 70), doctor);
+        int recordOfA = (Integer) record.getBody().get("id");
+
+        var res = post("/predict/risk", Map.of("patient_id", patientB, "health_record_id", recordOfA), doctor);
+        assertEquals(HttpStatus.NOT_FOUND, res.getStatusCode());
+        assertEquals("Health record not found", res.getBody().get("detail"));
     }
 }

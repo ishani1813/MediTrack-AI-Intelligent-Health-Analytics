@@ -64,16 +64,23 @@ Set the same `INTERNAL_API_KEY` in `.env` (read by FastAPI) and in the shell tha
 If Python is down Spring returns 503 `{"detail":"ML service unavailable"}`; Redis being down only disables caching.
 The Python call happens outside any DB transaction. `/predict/risk` also checks that `health_record_id` belongs to `patient_id`.
 
-## Known issues inherited from the FastAPI version
+## Security notes
 
-1. **Anyone could self-register as `admin`** (`role` came from the request body). Changed here: admin
-   self-registration returns 403. Self-registering as `doctor` still grants access to all patients;
-   decide whether that is acceptable before deploying.
-2. **IDOR:** `GET /patients/{id}`, `/patients/{id}/records` and `/predict/history/{id}` only require a
-   valid token, so a `patient` user can read any patient. Kept for parity, flagged in code.
-3. **Weak default secret:** `config.py` defaults `JWT_SECRET` to `change-me-in-production` (23 chars).
-   Spring refuses secrets under 32 bytes at startup. Generate one: `openssl rand -base64 48`.
-4. Role changes only take effect when a token expires (24 h by default); there is no revocation.
+Both backends (FastAPI and Spring) now enforce these. Spring's behaviour is covered by the Testcontainers integration tests
+(`ApiIT`). On the FastAPI side only the access-decision logic is unit-tested (`backend/tests/test_access.py`); its routes have
+no HTTP-level tests for this yet.
+
+1. **No self-registration as `admin`.** `/auth/register` returns 403 for `role: "admin"`. (It used to accept any role from
+   the request body.) Self-registering as `doctor` still grants access to all patients; decide whether that is acceptable
+   before deploying publicly.
+2. **No cross-patient access (IDOR).** Staff (doctor, admin) can access any patient. A `patient` user can only access the
+   patient row whose `user_id` equals their own id, for `/patients/{id}`, `/patients/{id}/records`,
+   `/predict/history/{id}`, `/predict/risk` and `/triage/symptom` with a `patient_id`. Nothing in the API links a user to a
+   patient row yet (no endpoint sets `patients.user_id`), so patient-role users currently cannot read any patient data.
+3. **Prediction inputs:** a `health_record_id` must belong to the `patient_id` being predicted.
+4. **Weak secrets:** `config.py` defaults `JWT_SECRET` to `change-me-in-production` (23 chars). Spring refuses secrets under
+   32 bytes at startup. Generate one: `openssl rand -base64 48`.
+5. Role changes only take effect when a token expires (24 h by default); there is no revocation.
 
 ## Next: ML and triage without a rewrite
 
