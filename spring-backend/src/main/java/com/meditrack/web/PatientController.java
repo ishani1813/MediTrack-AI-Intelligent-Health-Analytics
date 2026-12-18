@@ -24,8 +24,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/patients")
 public class PatientController {
     private final PatientService service;
+    private final PatientAccess access;
 
-    public PatientController(PatientService service) { this.service = service; }
+    public PatientController(PatientService service, PatientAccess access) {
+        this.service = service;
+        this.access = access;
+    }
 
     @PostMapping("/")
     @ResponseStatus(HttpStatus.CREATED)
@@ -41,10 +45,10 @@ public class PatientController {
         return service.list(skip, limit).stream().map(PatientResponse::from).toList();
     }
 
-    // Parity with FastAPI: any authenticated user can read any patient.
-    // See README "Known issues": this is an IDOR for the 'patient' role.
+    // Staff may read any patient; a 'patient' user only their own linked record.
     @GetMapping("/{id}")
-    public PatientResponse get(@PathVariable Integer id) {
+    public PatientResponse get(@PathVariable Integer id, Authentication auth) {
+        access.require(auth, id);
         return PatientResponse.from(service.get(id));
     }
 
@@ -65,7 +69,9 @@ public class PatientController {
 
     @GetMapping("/{id}/records")
     public List<HealthRecordResponse> records(@PathVariable Integer id,
-                                              @RequestParam(defaultValue = "20") @Max(100) int limit) {
+                                              @RequestParam(defaultValue = "20") @Max(100) int limit,
+                                              Authentication auth) {
+        access.require(auth, id);
         return service.listRecords(id, limit).stream().map(HealthRecordResponse::from).toList();
     }
 }

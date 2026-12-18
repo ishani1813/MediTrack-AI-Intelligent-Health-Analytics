@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.access import require_patient_access
 from app.core.security import get_current_user
 from app.db.database import get_db
 from app.models.models import HealthRecord, Patient, Prediction
@@ -18,6 +19,8 @@ async def predict_risk(
     db: AsyncSession = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
+    await require_patient_access(db, current_user, payload.patient_id)
+
     # Validate patient exists
     p_result = await db.execute(select(Patient).where(Patient.id == payload.patient_id))
     patient = p_result.scalar_one_or_none()
@@ -30,7 +33,7 @@ async def predict_risk(
             select(HealthRecord).where(HealthRecord.id == payload.health_record_id)
         )
         record = r_result.scalar_one_or_none()
-        if not record:
+        if not record or record.patient_id != payload.patient_id:
             raise HTTPException(status_code=404, detail="Health record not found")
         raw_input = {
             "age": patient.age,
@@ -100,6 +103,7 @@ async def prediction_history(
     db: AsyncSession = Depends(get_db),
     current_user: dict = Depends(get_current_user),
 ):
+    await require_patient_access(db, current_user, patient_id)
     result = await db.execute(
         select(Prediction)
         .where(Prediction.patient_id == patient_id)
