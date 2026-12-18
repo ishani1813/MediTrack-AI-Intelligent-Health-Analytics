@@ -14,7 +14,7 @@ Spring Boot 3 / Java 21 port of the FastAPI backend. Goal: the existing React fr
 | `/triage/symptom` | done (Spring calls Python `/internal/triage`) |
 | `/analytics/dashboard`, `/analytics/cohort` | done (JPQL + one native query; dashboard cached 120 s in Redis) |
 | Redis caching (predictions) | done |
-| Testcontainers integration tests, CI job | TODO |
+| Testcontainers integration tests, CI job, compose service | done (see "Tests, CI and Docker") |
 
 Auth, patients and records are verified against the real database and FastAPI tokens. Predict/triage/Redis were added later and need their own check (see below).
 
@@ -43,6 +43,19 @@ A 200 means signing, claims and roles are compatible.
 - **snake_case JSON** via `spring.jackson.property-naming-strategy`.
 - **Errors are `{"detail": ...}`**, the shape the React app reads.
 - **Stateless JWT filter**, no DB hit per request, like FastAPI's `get_current_user`.
+
+## Tests, CI and Docker
+
+- `mvn test`: fast unit tests (JWT, bcrypt compatibility, cache key, analytics maths). No Docker needed.
+- `mvn verify`: also runs `ApiIT` (failsafe), which starts a real MySQL and Redis with Testcontainers
+  (Docker required) and mocks only the Python model service. It covers registration rules, login errors,
+  role checks, patient and record creation, DB-generated timestamps, 422/404 shapes, prediction caching in
+  Redis, the 503 path when Python is down, and the analytics endpoints.
+- `.github/workflows/spring-ci.yml` runs `mvn verify` on Java 21 for every push to `main`/`dev` and every
+  pull request that touches `spring-backend/`.
+- Run the API in Docker next to the existing stack (opt-in; stop a local `mvn spring-boot:run` first):
+  `docker compose -f docker-compose.yml -f docker-compose.spring.yml up -d --build spring-backend`
+  (host port 8081; it needs `JWT_SECRET` and `INTERNAL_API_KEY` in `.env`).
 
 ## Calling the Python model service
 
