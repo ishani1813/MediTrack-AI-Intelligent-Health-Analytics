@@ -23,6 +23,10 @@ jobs:
           cache: maven
           cache-dependency-path: spring-backend/pom.xml
 
+      # Testcontainers 1.21 defaults to an old Docker API version that newer Docker servers reject.
+      - name: Align Testcontainers with the runner's Docker API version
+        run: echo "api.version=$(docker version --format '{{.Server.APIVersion}}')" > ~/.docker-java.properties
+
       # Unit tests (mvn test) + Testcontainers integration tests (failsafe, *IT).
       # GitHub's ubuntu runners include Docker, so the real MySQL and Redis containers start normally.
       - name: Build and test
