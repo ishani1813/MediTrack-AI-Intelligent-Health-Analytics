@@ -178,3 +178,13 @@ JWT_SECRET=your-secret-key
 
 ## License
 MIT
+
+## Spring Boot API
+
+The core API (auth, patients, health records, predictions, triage, analytics) is also available as a Spring Boot 3 / Java 21 service in `spring-backend/`. FastAPI stays as the ML model service (`/internal/predict`, `/internal/triage`).
+
+- **Same JSON contract:** the React app works unchanged against either backend (`VITE_API_URL`), and JWTs and password hashes are interchangeable.
+- **Stack:** Flyway baseline migration, JPA, Spring Security (JWT, role checks), Redis caching, `RestClient` with timeouts.
+- **Tests:** unit tests plus Testcontainers integration tests against a real MySQL and Redis, run in CI.
+- **Run it:** `docker compose -f docker-compose.yml -f docker-compose.spring.yml up -d --build spring-backend` (http://localhost:8081).
+- **Benchmark:** `benchmarks/compare.py` compares both backends with cache-miss and cache-hit scenarios.
