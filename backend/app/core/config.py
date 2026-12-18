@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     JWT_ALGORITHM: str = "HS256"
     JWT_EXPIRE_MINUTES: int = 1440
 
+    # Shared secret for /internal/* (called by the Spring Boot API). Empty = internal routes disabled.
+    INTERNAL_API_KEY: str = ""
+
     # LLM
     OPENAI_API_KEY: str = ""
     LLM_MODEL: str = "gpt-3.5-turbo"

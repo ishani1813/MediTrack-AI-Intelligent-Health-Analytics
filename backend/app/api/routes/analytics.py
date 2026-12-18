@@ -59,7 +59,7 @@ async def get_dashboard(
         )
     ).all()
     for level, cnt in rows:
-        risk_counts[str(level)] = cnt
+        risk_counts[getattr(level, "value", level)] = cnt
 
     # 30-day risk trend
     trend_rows = (
@@ -148,7 +148,7 @@ async def cohort_analysis(
         bracket = _age_bracket(age)
         if bracket not in cohorts:
             cohorts[bracket] = {"low": 0, "medium": 0, "high": 0, "critical": 0}
-        cohorts[bracket][str(level)] = count
+        cohorts[bracket][getattr(level, "value", level)] += count
 
     return {"cohorts": cohorts}
 

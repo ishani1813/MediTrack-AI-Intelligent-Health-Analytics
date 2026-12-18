@@ -1,0 +1,27 @@
+# Runs the Spring Boot API next to the existing stack (opt-in, nothing else changes):
+#   docker compose -f docker-compose.yml -f docker-compose.spring.yml up -d --build spring-backend
+# The API is then on http://localhost:8081. Stop any locally running `mvn spring-boot:run` first (same port).
+# Python (FastAPI) stays up as the model service: Spring calls it at http://backend:8000/internal/*.
+services:
+  spring-backend:
+    build:
+      context: ./spring-backend
+    container_name: health_spring
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/health_platform
+      MYSQL_USER: ${MYSQL_USER:-health_user}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-health_pass}
+      REDIS_HOST: redis
+      ML_SERVICE_URL: http://backend:8000
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?set INTERNAL_API_KEY in .env}
+      CORS_ORIGINS: http://localhost:5173
+    ports:
+      - "8081:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      backend:
+        condition: service_started

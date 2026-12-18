@@ -44,7 +44,7 @@ A production-oriented full-stack platform combining **LLM-powered symptom triage
 - **Explainable ML** — XGBoost + Random Forest ensemble with SHAP visualizations per prediction
 - **Real-time Dashboard** — Power BI-style KPI cards, trend charts, cohort heatmaps
 - **Role-Based Access** — Admin, Doctor, Patient roles with JWT-secured endpoints
-- **Redis Caching** — Prediction results cached in Redis; ApacheBench load test on `/predict/risk` (3,000 requests, 100 concurrent connections, single local Docker host): 0 failures, ~310–345 req/s, p95 321–393 ms
+- **Redis Caching** — Prediction results cached in Redis. ApacheBench on `/predict/risk` with the same payload each time (mostly cache hits; 3,000 requests, 100 concurrent connections, single local Docker host): 0 failures, ~310–345 req/s, p95 321–393 ms. Uncached predictions (full model + SHAP path, 20 concurrent clients, one worker) run at ~9 req/s
 - **One-Command Deploy** — Docker Compose spins up all 5 services
 
 ---
@@ -178,3 +178,13 @@ JWT_SECRET=your-secret-key
 
 ## License
 MIT
+
+## Spring Boot API
+
+The core API (auth, patients, health records, predictions, triage, analytics) is also available as a Spring Boot 3 / Java 21 service in `spring-backend/`. FastAPI stays as the ML model service (`/internal/predict`, `/internal/triage`).
+
+- **Same JSON contract:** the React app works unchanged against either backend (`VITE_API_URL`), and JWTs and password hashes are interchangeable.
+- **Stack:** Flyway baseline migration, JPA, Spring Security (JWT, role checks), Redis caching, `RestClient` with timeouts.
+- **Tests:** unit tests plus Testcontainers integration tests against a real MySQL and Redis, run in CI.
+- **Run it:** `docker compose -f docker-compose.yml -f docker-compose.spring.yml up -d --build spring-backend` (http://localhost:8081).
+- **Benchmark:** `benchmarks/compare.py` compares both backends with cache-miss and cache-hit scenarios.

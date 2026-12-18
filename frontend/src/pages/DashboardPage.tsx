@@ -145,10 +145,10 @@ export default function DashboardPage() {
       {/* Charts row 2 */}
       <SectionCard title="Top Global Risk Factors (Avg SHAP Impact)">
         {factorData.length > 0 ? (
-          <ResponsiveContainer width="100%" height={200}>
+          <ResponsiveContainer width="100%" height={260}>
             <BarChart data={factorData} layout="vertical" margin={{ top: 0, right: 20, bottom: 0, left: 0 }}>
               <XAxis type="number" tick={{ fontSize: 11, fill: '#94a3b8' }} tickLine={false} axisLine={false} />
-              <YAxis dataKey="name" type="category" width={140} tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} />
+              <YAxis dataKey="name" type="category" interval={0} width={140} tick={{ fontSize: 11, fill: '#64748b' }} tickLine={false} axisLine={false} />
               <Tooltip
                 contentStyle={{ fontSize: 12, borderRadius: 8, border: '1px solid #e2e8f0' }}
                 formatter={(v: number) => [`${v}`, 'Avg SHAP']}
