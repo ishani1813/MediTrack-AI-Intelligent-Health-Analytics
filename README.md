@@ -44,7 +44,7 @@ A production-oriented full-stack platform combining **LLM-powered symptom triage
 - **Explainable ML** — XGBoost + Random Forest ensemble with SHAP visualizations per prediction
 - **Real-time Dashboard** — Power BI-style KPI cards, trend charts, cohort heatmaps
 - **Role-Based Access** — Admin, Doctor, Patient roles with JWT-secured endpoints
-- **Redis Caching** — Prediction results cached in Redis; ApacheBench load test on `/predict/risk` (3,000 requests, 100 concurrent connections, single local Docker host): 0 failures, ~310–345 req/s, p95 321–393 ms
+- **Redis Caching** — Prediction results cached in Redis. ApacheBench on `/predict/risk` with the same payload each time (mostly cache hits; 3,000 requests, 100 concurrent connections, single local Docker host): 0 failures, ~310–345 req/s, p95 321–393 ms. Uncached predictions (full model + SHAP path, 20 concurrent clients, one worker) run at ~9 req/s
 - **One-Command Deploy** — Docker Compose spins up all 5 services
 
 ---
