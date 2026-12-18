@@ -31,4 +31,14 @@ jobs:
       # GitHub's ubuntu runners include Docker, so the real MySQL and Redis containers start normally.
       - name: Build and test
         working-directory: spring-backend
-        run: mvn -B verify
+        shell: bash
+        run: |
+          # Maven Central sometimes answers 429 (rate limit) to shared CI runners. Retry only for that;
+          # a real test failure fails immediately.
+          for attempt in 1 2 3; do
+            if mvn -B verify 2>&1 | tee build.log; then exit 0; fi
+            if ! grep -qE "status code: 429|Could not transfer artifact" build.log; then exit 1; fi
+            echo "Maven Central rate limit; retrying in $((attempt * 60))s"
+            sleep $((attempt * 60))
+          done
+          exit 1
