@@ -1,15 +1,4 @@
 #!/usr/bin/env python3
-"""
-Fair latency comparison of POST /predict/risk: FastAPI (port 8080) vs Spring Boot (port 8081).
-
-Two scenarios per service, using the SAME requests for both:
-  miss  every request has different vitals, so it is a Redis cache miss and runs the full path
-        (FastAPI: model + DB write. Spring: Spring -> Python model + DB write).
-  hit   one identical request repeated, so it is served from Redis.
-Standard library only. Needs both services running and a user that exists in both (same database).
-
-Every 'miss' request saves a prediction row. Clean up afterwards (the script prints the SQL).
-"""
 import argparse, json, random, statistics, time, urllib.error, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
