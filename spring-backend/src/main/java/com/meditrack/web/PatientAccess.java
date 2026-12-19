@@ -6,11 +6,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Component;
 
-/**
- * Per-patient authorization. Role checks (@PreAuthorize) decide which kind of user may call an endpoint;
- * this decides whether they may see THIS patient. Staff (doctor, admin) may access any patient, a
- * 'patient' user only the record linked to them (patients.user_id = their user id).
- */
+
 @Component
 public class PatientAccess {
     private final PatientRepository patients;
