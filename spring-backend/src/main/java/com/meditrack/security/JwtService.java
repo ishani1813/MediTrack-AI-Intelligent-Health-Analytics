@@ -11,10 +11,6 @@ import javax.crypto.SecretKey;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/**
- * Same token format as backend/app/core/security.py:
- * HS256, claims sub (user id as string), role (lowercase), email, exp.
- */
 @Service
 public class JwtService {
     private final SecretKey key;
@@ -22,8 +18,7 @@ public class JwtService {
 
     public JwtService(@Value("${app.jwt.secret}") String secret,
                       @Value("${app.jwt.expire-minutes}") long expireMinutes) {
-        // python-jose signs with the UTF-8 bytes of the secret. Keys.hmacShaKeyFor throws
-        // WeakKeyException for < 32 bytes, so a weak secret fails at startup, not in production.
+        
         this.key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
         this.expireMinutes = expireMinutes;
     }
@@ -39,7 +34,7 @@ public class JwtService {
                 .compact();
     }
 
-    /** Throws io.jsonwebtoken.JwtException (or IllegalArgumentException) if invalid or expired. */
+    
     public Claims parse(String token) {
         return Jwts.parser().verifyWith(key).build().parseSignedClaims(token).getPayload();
     }
